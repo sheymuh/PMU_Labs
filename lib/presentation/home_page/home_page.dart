@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:pmu_labs/presentation/details_page/details_page.dart';
+import 'package:pmu_labs/repositories/potter_repository.dart';
 
 part '../../domain/models/card.dart';
 
@@ -30,40 +31,25 @@ class Body extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final data = [
-      CardData(
-        'SLEEPY',
-        descriptionText: 'mimir',
-        icon: Icons.accessible_forward_rounded,
-        imageUrl: 'https://static.baza.farpost.ru/v/1506205073469_bulletin',
-      ),
-      CardData(
-        'RELAX',
-        descriptionText: 'hehe',
-        icon: Icons.accessibility_outlined,
-        imageUrl:
-            'https://i.pinimg.com/originals/59/ee/34/59ee347f8c614775178b99cd44a1c01e.jpg',
-      ),
-      CardData(
-        'SWEETY',
-        descriptionText: 'mua',
-        imageUrl:
-            'https://i.pinimg.com/originals/d2/ca/fd/d2cafdaae8f6987535fe67f7b16da391.jpg',
-      ),
-    ];
-
+    final data = PotterRepository().loadData();
     return Center(
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: data.map((data) {
-            return _Card.fromData(
-              data,
-              onLike: (String title, bool isLiked) =>
-                  _showSnackBar(context, title, isLiked),
-              onTap: () => _navToDetails(context, data),
-            );
-          }).toList(),
+      child: FutureBuilder<List<CardData>?>(
+        future: data,
+        builder: (context, snapshot) => SingleChildScrollView(
+          child: snapshot.hasData
+            ? Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: snapshot.data?.map((data) {
+                return _Card.fromData(
+                  data,
+                  onLike: (String title, bool isLiked) =>
+                      _showSnackBar(context, title, isLiked),
+                  onTap: () => _navToDetails(context, data),
+                );
+              }).toList() ??
+              [],
+              )
+            : const CircularProgressIndicator(),
         ),
       ),
     );
