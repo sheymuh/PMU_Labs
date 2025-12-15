@@ -1,9 +1,7 @@
-import 'dart:io';
-
 import 'package:dio/dio.dart';
 import 'package:pmu_labs/data/dtos/characters_dto.dart';
 import 'package:pmu_labs/data/mappers/characters_mapper.dart';
-import 'package:pmu_labs/presentation/home_page/home_page.dart';
+import 'package:pmu_labs/domain/models/home.dart';
 import 'package:pmu_labs/repositories/api_interface.dart';
 import 'package:pretty_dio_logger/pretty_dio_logger.dart';
 
@@ -17,16 +15,29 @@ class PotterRepository extends ApiInterface {
   static const String _baseUrl = 'https://api.potterdb.com';
 
   @override
-  Future<List<CardData>?> loadData() async {
+  Future<HomeData?> loadData({
+    OnErrorCallback? onError,
+    String? q,
+    int page = 1,
+    int pageSize = 25,
+  }) async {
     try {
       const String url = '$_baseUrl/v1/characters';
 
-      final Response<dynamic> response = await _dio.get<Map<dynamic, dynamic>>(url);
+      final Response<dynamic> response = await _dio.get<Map<dynamic, dynamic>>(
+        url,
+        queryParameters: {
+          'filter[name_cont]': q,
+          'page[number]': page,
+          'page[size]': pageSize,
+        },
+      );
 
       final CharactersDto dto = CharactersDto.fromJson(response.data as Map<String, dynamic>);
-      final List<CardData>? data = dto.data?.map((e) => e.toDomain()).toList();
+      final HomeData data = dto.toDomain();
       return data;
     } on DioException catch (e) {
+      onError?.call(e.error?.toString());
       return null;
     }
   }
